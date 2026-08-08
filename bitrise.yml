@@ -392,6 +392,21 @@ workflows:
             - command: ci
       - save-npm-cache@1: {}
       - script@1:
+          title: Inject Loupe config (EXPO_PUBLIC_*) so the OTA bundle carries token + build
+          inputs:
+            - content: |-
+                #!/usr/bin/env bash
+                set -euo pipefail
+                # The preview OTA is bundled in this workflow, so it needs the same EXPO_PUBLIC_* inline
+                # as build_apk — otherwise the OTA'd JS has no trigger token (sink=console) and the
+                # in-app Review banner can't render (createDecisionSender returns null).
+                envman add --key EXPO_PUBLIC_LOUPE_APP_SLUG --value "${LOUPE_APP_SLUG:-172f1253-832b-4abf-b338-77a7fa5d7a23}"
+                envman add --key EXPO_PUBLIC_LOUPE_BUILD --value "${BITRISE_BUILD_NUMBER:-dev}"
+                if [ -n "${LOUPE_TRIGGER_TOKEN:-}" ]; then
+                  CLEAN_TOKEN="$(printf '%s' "$LOUPE_TRIGGER_TOKEN" | tr -d '[:space:]')"
+                  envman add --key EXPO_PUBLIC_LOUPE_TRIGGER_TOKEN --value "$CLEAN_TOKEN"
+                fi
+      - script@1:
           title: Feedback → branch (+ PR) via Claude Code (headless)
           inputs:
             - content: |-
@@ -493,6 +508,18 @@ workflows:
           inputs:
             - command: ci
       - save-npm-cache@1: {}
+      - script@1:
+          title: Inject Loupe config (EXPO_PUBLIC_*) so the re-published OTA carries token + build
+          inputs:
+            - content: |-
+                #!/usr/bin/env bash
+                set -euo pipefail
+                envman add --key EXPO_PUBLIC_LOUPE_APP_SLUG --value "${LOUPE_APP_SLUG:-172f1253-832b-4abf-b338-77a7fa5d7a23}"
+                envman add --key EXPO_PUBLIC_LOUPE_BUILD --value "${BITRISE_BUILD_NUMBER:-dev}"
+                if [ -n "${LOUPE_TRIGGER_TOKEN:-}" ]; then
+                  CLEAN_TOKEN="$(printf '%s' "$LOUPE_TRIGGER_TOKEN" | tr -d '[:space:]')"
+                  envman add --key EXPO_PUBLIC_LOUPE_TRIGGER_TOKEN --value "$CLEAN_TOKEN"
+                fi
       - script@1:
           title: "Apply reviewer decision (keep | improve | scrap)"
           inputs:
