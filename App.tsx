@@ -96,5 +96,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   buttonText: { color: 'white', fontSize: 16, fontWeight: '600' },
-  diag: { marginTop: 'auto', textAlign: 'center', fontSize: 12, color: '#6b7280' },
+  // Keep the bottom status line clear of the floating 🔍 bubble (right: 20, bottom: 48, 56x56),
+  // which otherwise paints straight over it.
+  diag: {
+    marginTop: 'auto',
+    marginBottom: 80,
+    textAlign: 'center',
+    fontSize: 12,
+    color: '#6b7280',
+  },
 });
