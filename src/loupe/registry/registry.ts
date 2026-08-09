@@ -23,6 +23,9 @@ export interface HitResult {
 
 const area = (r: Rect) => r.width * r.height;
 
+/** Forgiveness (dp) for taps that land just outside a target's measured bounds. */
+const TOUCH_SLOP = 16;
+
 export class Registry {
   private entries = new Map<string, RegistryEntry>();
 
@@ -46,15 +49,26 @@ export class Registry {
       }),
     );
 
-    let best: { e: RegistryEntry; rect: Rect } | null = null;
-    for (const m of measured) {
-      if (!m) continue;
-      const { rect } = m;
-      const inside =
-        x >= rect.x && x <= rect.x + rect.width && y >= rect.y && y <= rect.y + rect.height;
-      if (!inside) continue;
-      if (!best || area(rect) < area(best.rect)) best = m;
-    }
+    const pick = (slop: number) => {
+      let best: { e: RegistryEntry; rect: Rect } | null = null;
+      for (const m of measured) {
+        if (!m) continue;
+        const { rect } = m;
+        const inside =
+          x >= rect.x - slop &&
+          x <= rect.x + rect.width + slop &&
+          y >= rect.y - slop &&
+          y <= rect.y + rect.height + slop;
+        if (!inside) continue;
+        if (!best || area(rect) < area(best.rect)) best = m;
+      }
+      return best;
+    };
+
+    // Exact containment first; on a near-miss (a tap in the gap just outside a target) retry with
+    // touch slop, so aiming at a component and landing a few dp off still anchors to it instead of
+    // silently degrading to an unanchored pin.
+    const best = pick(0) ?? pick(TOUCH_SLOP);
 
     if (!best) return null;
     return {
