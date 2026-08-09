@@ -63,7 +63,15 @@ function App() {
         injects the token from a Bitrise Secret). With neither set — e.g. `expo start` locally — it
         falls back to the console sink.
       */}
-      <LoupeProvider config={{ enabled: true, sink: sinkFromEnv() }}>
+      <LoupeProvider
+        config={{
+          enabled: true,
+          sink: sinkFromEnv(),
+          // Without this every payload arrives with `route: null`, so a tap that misses every
+          // LoupeTarget (component: null) has nothing left identifying where it came from.
+          getCurrentRoute: () => ({ name: 'DemoScreen' }),
+        }}
+      >
         <DemoScreen />
       </LoupeProvider>
       <ReviewBanner />
